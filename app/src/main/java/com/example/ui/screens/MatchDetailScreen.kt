@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.MatchEntity
 import com.example.data.model.MatchEvent
 import com.example.ui.components.LivePulsePill
+import com.example.ui.components.RealApiBadge
 import com.example.ui.components.SimulatedDataBadge
 import com.example.ui.components.TeamCrestBubble
 import com.example.ui.theme.AmberGold
@@ -119,6 +120,8 @@ fun MatchDetailScreen(
                     }
                     if (match.isSimulatedData) {
                         SimulatedDataBadge()
+                    } else {
+                        RealApiBadge()
                     }
                 }
             }

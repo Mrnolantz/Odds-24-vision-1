@@ -33,6 +33,9 @@ interface MatchDao {
     @Query("DELETE FROM matches WHERE id = :id")
     suspend fun deleteMatchById(id: Int)
 
+    @Query("DELETE FROM matches WHERE isSimulatedData = 0")
+    suspend fun deleteRemoteApiMatches()
+
     @Query("DELETE FROM matches")
     suspend fun clearAll()
 }

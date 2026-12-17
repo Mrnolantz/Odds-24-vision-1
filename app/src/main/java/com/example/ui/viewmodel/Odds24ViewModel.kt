@@ -50,6 +50,7 @@ data class Odds24UiState(
     val allUsers: List<UserEntity> = emptyList(),
     val currentUser: UserEntity? = null,
     val autoLiveTicker: Boolean = true,
+    val isSyncingRemote: Boolean = false,
     val isSimulatedMode: Boolean = true,
     val providerLabel: String = "",
     val bannerMessage: String? = null
@@ -80,6 +81,7 @@ private data class NavState(
     val searchQuery: String = "",
     val selectedMatchId: Int? = null,
     val showAdminDashboard: Boolean = false,
+    val isSyncingRemote: Boolean = false,
     val bannerMessage: String? = null
 )
 
@@ -133,6 +135,7 @@ class Odds24ViewModel @JvmOverloads constructor(
             allUsers = user.users,
             currentUser = user.currentUser,
             autoLiveTicker = user.autoLiveTicker,
+            isSyncingRemote = nav.isSyncingRemote,
             isSimulatedMode = repository.isSimulatedMode,
             providerLabel = repository.providerLabel,
             bannerMessage = nav.bannerMessage
@@ -149,6 +152,7 @@ class Odds24ViewModel @JvmOverloads constructor(
     init {
         viewModelScope.launch {
             repository.ensureSeededIfEmpty()
+            syncRealSchedule(showSuccessBanner = false)
         }
         viewModelScope.launch {
             while (true) {
@@ -157,6 +161,34 @@ class Odds24ViewModel @JvmOverloads constructor(
                     repository.refreshSimulatedLiveClock()
                 }
             }
+        }
+    }
+
+    fun syncRealSchedule(showSuccessBanner: Boolean = true) {
+        if (navState.value.isSyncingRemote) return
+        viewModelScope.launch {
+            navState.value = navState.value.copy(isSyncingRemote = true)
+            repository.syncRealFixturesAndResults()
+                .onSuccess { count ->
+                    navState.value = navState.value.copy(
+                        isSyncingRemote = false,
+                        bannerMessage = if (showSuccessBanner && count > 0) {
+                            "Synced $count real fixtures & results from TheSportsDB"
+                        } else {
+                            navState.value.bannerMessage
+                        }
+                    )
+                }
+                .onFailure { err ->
+                    navState.value = navState.value.copy(
+                        isSyncingRemote = false,
+                        bannerMessage = if (showSuccessBanner) {
+                            "Unable to reach TheSportsDB: ${err.localizedMessage ?: "Check connection"}"
+                        } else {
+                            navState.value.bannerMessage
+                        }
+                    )
+                }
         }
     }
 

@@ -10,6 +10,7 @@ import com.example.data.model.PredictionEntity
 import com.example.data.model.UserEntity
 import com.example.data.model.UserRole
 import com.example.data.remote.FootballDataSource
+import com.example.data.remote.TheSportsDbClient
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -18,7 +19,8 @@ import kotlinx.coroutines.flow.flowOf
 class Odds24Repository(
     private val database: Odds24Database,
     private val dataSource: FootballDataSource,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val sportsDbClient: TheSportsDbClient = TheSportsDbClient()
 ) {
     private val matchDao = database.matchDao()
     private val predictionDao = database.predictionDao()
@@ -27,7 +29,7 @@ class Odds24Repository(
     private val communityDao = database.communityDao()
 
     val isSimulatedMode: Boolean get() = dataSource.isSimulatedMode
-    val providerLabel: String get() = dataSource.providerLabel
+    val providerLabel: String get() = "Live: Simulated Demo • Fixtures/Results: TheSportsDB"
 
     val matches: Flow<List<MatchEntity>> = matchDao.observeAllMatches()
     val predictions: Flow<List<PredictionEntity>> = predictionDao.observeAllPredictions()
@@ -45,6 +47,19 @@ class Odds24Repository(
     suspend fun ensureSeededIfEmpty() {
         if (matchDao.getAllMatchesOnce().isEmpty()) {
             Odds24Database.seedDatabase(database)
+        }
+    }
+
+    suspend fun syncRealFixturesAndResults(): Result<Int> {
+        return try {
+            val remoteMatches = sportsDbClient.fetchFixturesAndResults()
+            if (remoteMatches.isNotEmpty()) {
+                matchDao.deleteRemoteApiMatches()
+                matchDao.insertAll(remoteMatches)
+            }
+            Result.success(remoteMatches.size)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 

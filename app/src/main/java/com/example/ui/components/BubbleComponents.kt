@@ -108,6 +108,37 @@ fun SimulatedDataBadge(
 }
 
 @Composable
+fun RealApiBadge(
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = PitchEmeraldContainer,
+        border = BorderStroke(1.dp, PitchEmerald.copy(alpha = 0.5f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = if (compact) 8.dp else 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Bolt,
+                contentDescription = "Real API data",
+                tint = PitchEmerald,
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                text = if (compact) "REAL API" else "THESPORTSDB",
+                style = MaterialTheme.typography.labelSmall,
+                color = PitchEmerald
+            )
+        }
+    }
+}
+
+@Composable
 fun LivePulsePill(
     minuteDisplay: String,
     modifier: Modifier = Modifier
@@ -246,6 +277,8 @@ fun MatchBubbleCard(
                 ) {
                     if (match.isSimulatedData) {
                         SimulatedDataBadge(compact = true)
+                    } else {
+                        RealApiBadge(compact = true)
                     }
                     when {
                         isLive -> LivePulsePill(minuteDisplay = match.minuteDisplay)

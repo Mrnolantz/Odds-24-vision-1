@@ -168,6 +168,7 @@ fun Odds24AppShell(
                                 onSelectScheduleFilter = { viewModel.setScheduleFilter(it) },
                                 onSelectLeague = { viewModel.selectLeague(it) },
                                 onSearchChange = { viewModel.setSearchQuery(it) },
+                                onSyncRemote = { viewModel.syncRealSchedule(showSuccessBanner = true) },
                                 onMatchClick = { viewModel.openMatchDetail(it) }
                             )
 

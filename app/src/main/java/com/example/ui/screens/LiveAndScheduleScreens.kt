@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.LeagueFilterBubbleRow
 import com.example.ui.components.MatchBubbleCard
+import com.example.ui.components.RealApiBadge
 import com.example.ui.components.SimulatedDataBadge
 import com.example.ui.theme.BubbleBorder
 import com.example.ui.theme.BubbleSurfaceHigh
@@ -216,6 +218,7 @@ fun FixturesAndResultsScreen(
     onSelectScheduleFilter: (ScheduleFilter) -> Unit,
     onSelectLeague: (String) -> Unit,
     onSearchChange: (String) -> Unit,
+    onSyncRemote: () -> Unit,
     onMatchClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -224,6 +227,8 @@ fun FixturesAndResultsScreen(
     } else {
         state.finishedMatches
     }
+
+    val hasRealMatches = sourceList.any { !it.isSimulatedData }
 
     val filtered = sourceList.filter { match ->
         val leagueOk = state.selectedLeague == "All" || match.league == state.selectedLeague
@@ -253,30 +258,73 @@ fun FixturesAndResultsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (state.scheduleFilter == ScheduleFilter.FIXTURES) {
-                                    Icons.Filled.CalendarMonth
-                                } else {
-                                    Icons.Filled.EmojiEvents
-                                },
-                                contentDescription = null,
-                                tint = PitchEmerald
-                            )
-                            Text(
-                                text = if (state.scheduleFilter == ScheduleFilter.FIXTURES) {
-                                    "Upcoming Fixtures"
-                                } else {
-                                    "Match Results"
-                                },
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (state.scheduleFilter == ScheduleFilter.FIXTURES) {
+                                        Icons.Filled.CalendarMonth
+                                    } else {
+                                        Icons.Filled.EmojiEvents
+                                    },
+                                    contentDescription = null,
+                                    tint = PitchEmerald
+                                )
+                                Text(
+                                    text = if (state.scheduleFilter == ScheduleFilter.FIXTURES) {
+                                        "Upcoming Fixtures"
+                                    } else {
+                                        "Match Results"
+                                    },
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            if (hasRealMatches) {
+                                RealApiBadge(compact = true)
+                            } else {
+                                SimulatedDataBadge(compact = true)
+                            }
                         }
-                        SimulatedDataBadge(compact = true)
+
+                        Surface(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("sync_real_api_button")
+                                .clip(RoundedCornerShape(50))
+                                .clickable(enabled = !state.isSyncingRemote, onClick = onSyncRemote),
+                            shape = RoundedCornerShape(50),
+                            color = ElevatedBubble,
+                            border = BorderStroke(1.dp, PitchEmerald.copy(alpha = 0.5f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (state.isSyncingRemote) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = PitchEmerald
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Filled.Refresh,
+                                        contentDescription = "Sync real fixtures and results",
+                                        tint = PitchEmerald,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                                Text(
+                                    text = if (state.isSyncingRemote) "Syncing..." else "Sync Live",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = PitchEmerald
+                                )
+                            }
+                        }
                     }
 
                     // Segmented Bubble Switcher: Fixtures vs Results
